@@ -1,7 +1,8 @@
 import chalk from 'chalk';
+import fs from 'fs-extra';
 import path from 'path';
 import { loadState, setAgentStatus, recordSkillRun, isFreeTier, printAgentSummary } from './state.js';
-import { getSkill, getAllSkills, isAtFreeLimit, registerSkill, unregisterSkill, getSkillCount } from '../skills/registry.js';
+import { getSkill, getAllSkills, isAtFreeLimit, registerSkill, unregisterSkill, getSkillCount, type SkillEntry } from '../skills/registry.js';
 import { installSkill, removeSkill, isSkillInstalled } from '../skills/loader.js';
 import { startScheduledSkill, stopScheduledSkill, startTriggeredSkill, stopTriggeredSkill, startAllScheduledSkills, stopAllScheduledSkills, getSchedulerStatus } from './scheduler.js';
 
@@ -248,7 +249,7 @@ export async function agentList(): Promise<void> {
 // ─────────────────────────────────────────
 
 // Fetch skill metadata from skill.json or use defaults
-async function fetchSkillMetadata(source: string, name: string) {
+async function fetchSkillMetadata(source: string, name: string): Promise<SkillEntry> {
   const skillPath = path.join(
     process.env.HOME || '',
     '.zeroagent',
@@ -258,7 +259,7 @@ async function fetchSkillMetadata(source: string, name: string) {
   );
 
   try {
-    const { default: meta } = await import(skillPath, { assert: { type: 'json' } });
+    const meta = await fs.readJson(skillPath);
     return {
       name: meta.name || name,
       version: meta.version || '1.0.0',
